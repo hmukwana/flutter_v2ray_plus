@@ -89,6 +89,7 @@ object XrayCoreManager {
         Log.d(TAG, "VPN interface established, transitioning to CONNECTED state")
         
         AppConfigs.V2RAY_STATE = AppConfigs.V2RAY_STATES.V2RAY_CONNECTED
+        UsageMeter.resetSession(context)
         
         val config = AppConfigs.V2RAY_CONFIG
         if (config != null) {
@@ -108,6 +109,7 @@ object XrayCoreManager {
 
         AppConfigs.V2RAY_STATE = AppConfigs.V2RAY_STATES.V2RAY_DISCONNECTED
         stopTimer()
+        UsageMeter.flush(context)
 
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
             ?.cancel(NOTIFICATION_ID)
@@ -345,6 +347,7 @@ object XrayCoreManager {
 
     private fun broadcastConnectionStatus(context: Context) {
         val traffic = getV2rayTraffic(context)
+        UsageMeter.recordSessionTotals(context, traffic[2], traffic[3])
         
         Intent(AppConfigs.V2RAY_CONNECTION_INFO).apply {
             putExtra("STATE", AppConfigs.V2RAY_STATE)
