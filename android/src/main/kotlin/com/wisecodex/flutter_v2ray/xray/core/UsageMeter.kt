@@ -77,11 +77,12 @@ object UsageMeter {
         load(context)
         val sessionTotal =
             uploadBytes.coerceAtLeast(0L) + downloadBytes.coerceAtLeast(0L)
-        if (sessionTotal <= lastSessionBytes) return
-        val delta = sessionTotal - lastSessionBytes
-        lastSessionBytes = sessionTotal
-        totalBytes += delta
-        saveLocked(context)
+        if (sessionTotal > lastSessionBytes) {
+            val delta = sessionTotal - lastSessionBytes
+            lastSessionBytes = sessionTotal
+            totalBytes += delta
+            saveLocked(context)
+        }
         maybeSyncLocked(context)
     }
 
@@ -89,6 +90,7 @@ object UsageMeter {
         if (syncing) return
         val id = installId ?: return
         val snapshotTotal = totalBytes
+        if (snapshotTotal <= 0L) return
         if (snapshotTotal == lastSyncedBytes && lastSyncedBytes >= 0) return
         val now = System.currentTimeMillis()
         if (now - lastSyncAttemptMs < SYNC_INTERVAL_MS) return
