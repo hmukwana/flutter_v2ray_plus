@@ -1,6 +1,7 @@
 package com.wisecodex.flutter_v2ray.xray.service
 
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import android.net.VpnService
@@ -70,6 +71,11 @@ class XrayVPNService : VpnService() {
         super.onDestroy()
     }
 
+    override fun onRevoke() {
+        stopAll()
+        super.onRevoke()
+    }
+
     // MARK: - Service Configuration
 
     private fun startForegroundService() {
@@ -79,7 +85,11 @@ class XrayVPNService : VpnService() {
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 // Android 14+ requires foreground service type
-                startForeground(NOTIFICATION_ID, notification, FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                )
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
@@ -123,7 +133,7 @@ class XrayVPNService : VpnService() {
             }
         } else {
             Log.e(TAG, "Failed to start XRay Core")
-            stopSelf()
+            handleVpnEstablishmentFailure("Failed to start XRay Core")
         }
     }
 
@@ -521,7 +531,6 @@ class XrayVPNService : VpnService() {
         
         // Notification
         private const val NOTIFICATION_ID = 1
-        private const val FOREGROUND_SERVICE_TYPE_SPECIAL_USE = 32
         
         // VPN Configuration
         private const val VPN_MTU = 1500
