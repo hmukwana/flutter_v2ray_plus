@@ -125,18 +125,14 @@ object UsageMeter {
             snapshotTotal = total
         }
         val targetId = id ?: return
-        var success = false
-        val worker = Thread {
-            success = syncSnapshot(targetId, snapshotTotal, 1200)
-        }
-        worker.start()
-        runCatching { worker.join(2600) }
-        if (success) {
-            synchronized(this) {
-                lastSyncedBytes = snapshotTotal
-                lastSyncAttemptMs = System.currentTimeMillis()
+        Thread {
+            if (syncSnapshot(targetId, snapshotTotal, 1200)) {
+                synchronized(this) {
+                    if (snapshotTotal > lastSyncedBytes) lastSyncedBytes = snapshotTotal
+                    lastSyncAttemptMs = System.currentTimeMillis()
+                }
             }
-        }
+        }.start()
     }
 
     private fun syncSnapshot(id: String, total: Long, timeoutMs: Int): Boolean {
