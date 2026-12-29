@@ -111,17 +111,31 @@ object UsageMeter {
         }.start()
     }
 
-    @Synchronized
     fun flush(context: Context) {
-        load(context)
-        val id = installId ?: return
-        val snapshotTotal = totalBytes
-        if (snapshotTotal <= 0L) return
-        if (snapshotTotal == lastSyncedBytes && lastSyncedBytes >= 0) return
-        saveLocked(context)
-        if (syncSnapshot(id, snapshotTotal, 1500)) {
-            lastSyncedBytes = snapshotTotal
-            lastSyncAttemptMs = System.currentTimeMillis()
+        var id: String? = null
+        var snapshotTotal = 0L
+        synchronized(this) {
+            load(context)
+            val currentId = installId ?: return
+            val total = totalBytes
+            if (total <= 0L) return
+            if (total == lastSyncedBytes && lastSyncedBytes >= 0) return
+            saveLocked(context)
+            id = currentId
+            snapshotTotal = total
+        }
+        val targetId = id ?: return
+        var success = false
+        val worker = Thread {
+            success = syncSnapshot(targetId, snapshotTotal, 1200)
+        }
+        worker.start()
+        runCatching { worker.join(2600) }
+        if (success) {
+            synchronized(this) {
+                lastSyncedBytes = snapshotTotal
+                lastSyncAttemptMs = System.currentTimeMillis()
+            }
         }
     }
 
